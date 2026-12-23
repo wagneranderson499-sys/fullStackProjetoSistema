@@ -1,0 +1,31 @@
+# Visita o site das 6h às 22h (horário de Belém) para o plano grátis do Render não dormir.
+# Ele dorme depois de 15 minutos parado. O GitHub costuma atrasar tarefas agendadas,
+# por isso a visita é pedida a cada 5 minutos e não a cada 10.
+#
+# De madrugada o site dorme de propósito: o Render dá 750 horas grátis por mês para
+# todos os sites da conta, e das 6h às 22h são cerca de 500.
+name: Manter o site acordado
+
+on:
+  schedule:
+    # Horário em UTC: das 9h às 0h55 equivale às 6h até 21h55 em Belém
+    - cron: "2-59/5 0,9-23 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: manter-acordado
+
+jobs:
+  visitar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Visitar o site
+        run: |
+          # theme.js é um arquivo pequeno e não usa o banco de dados
+          curl -sS -o /dev/null --max-time 150 --retry 2 --retry-all-errors \
+            -w 'Resposta %{http_code} em %{time_total}s\n' \
+            https://financecontrol-5bg3.onrender.com/theme.js \
+            || echo "::warning::O site não respondeu desta vez."
