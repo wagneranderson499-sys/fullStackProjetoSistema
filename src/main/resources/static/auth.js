@@ -29,9 +29,7 @@ function checarAutenticacao() {
 }
 
 function fazerLogout() {
-    localStorage.clear();
-    sessionStorage.clear();
-    window.location.href = 'telaLogin.html';
+    encerrarSessao();
 }
 
 // ==========================================

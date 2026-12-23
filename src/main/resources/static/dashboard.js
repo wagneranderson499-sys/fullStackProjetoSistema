@@ -38,16 +38,7 @@ function checarAutenticacao() {
 }
 
 function fazerLogout() {
-    localStorage.clear();
-    sessionStorage.clear();
-    window.location.href = 'telaLogin.html';
-}
-
-// Sessão vencida: sai da conta sem apagar os lançamentos salvos neste navegador
-function encerrarSessaoExpirada() {
-    ['token', 'usuarioId', 'usuarioNome', 'usuarioEmail', 'usuarioSaldo', 'usuarioLogado']
-        .forEach(chave => localStorage.removeItem(chave));
-    window.location.href = 'telaLogin.html';
+    encerrarSessao();
 }
 
 // Chaves dinâmicas do LocalStorage para cada usuário
@@ -73,9 +64,9 @@ function moverMes(direcao) {
 function exportarCSV() {
     const linhas = obterLancamentosLocais().filter(item => chaveMes(item.data) === periodoAtualChave());
     const escapar = valor => '\"' + String(valor ?? '').replace(/\"/g, '\"\"') + '\"';
-    const csv = '\\uFEFF' + [['Data', 'Descrição', 'Categoria', 'Valor (R$)'], ...linhas.map(item => [
+    const csv = '\uFEFF' + [['Data', 'Descrição', 'Categoria', 'Valor (R$)'], ...linhas.map(item => [
         new Date(item.data).toLocaleDateString('pt-BR'), item.descricao, item.categoria, Number(item.valor).toFixed(2).replace('.', ',')
-    ])].map(colunas => colunas.map(escapar).join(';')).join('\\r\\n');
+    ])].map(colunas => colunas.map(escapar).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     const link = document.createElement('a');
     link.href = url;
@@ -153,7 +144,7 @@ async function carregarUsuario() {
         });
 
         if (response.status === 401 || response.status === 403) {
-            encerrarSessaoExpirada();
+            encerrarSessao();
             return;
         }
 

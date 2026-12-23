@@ -67,8 +67,7 @@ function configurarLogout() {
     const btnLogout = document.getElementById('btnLogout');
     if (btnLogout) {
         btnLogout.addEventListener('click', () => {
-            localStorage.clear();
-            window.location.href = 'telaLogin.html';
+            encerrarSessao();
         });
     }
 }
