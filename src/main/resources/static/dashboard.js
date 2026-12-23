@@ -219,6 +219,7 @@ function salvarLancamento(evento) {
     periodoSelecionado = inicioDoMes(inicio);
     atualizarPainel();
     mostrarAviso(lancamentoEmEdicao ? 'Lançamento atualizado.' : 'Lançamento salvo.');
+    document.dispatchEvent(new Event('lancamento-salvo'));
 }
 
 // ------------------------------------------

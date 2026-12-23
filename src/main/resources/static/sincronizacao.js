@@ -197,6 +197,7 @@ async function sincronizar() {
         else await enviarEBuscar();
         ultimaBusca = Date.now();
         mostrarSituacao('');
+        document.dispatchEvent(new Event('conta-sincronizada'));
     } catch (erro) {
         console.error('Não foi possível sincronizar:', erro);
         mostrarSituacao(temPendentes()

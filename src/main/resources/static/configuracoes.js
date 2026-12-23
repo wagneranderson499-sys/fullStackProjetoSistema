@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
     mostrarCategorias();
     marcarTema();
     // A demonstração não tem conta no servidor
-    ['btnNome', 'btnSenha'].forEach(id => { elemento(id).hidden = emDemonstracao(); });
+    ['btnNome', 'btnSenha', 'linkGuia'].forEach(id => { elemento(id).hidden = emDemonstracao(); });
 
     elemento('campoFoto').addEventListener('change', trocarFoto);
     elemento('btnRemoverFoto').addEventListener('click', removerFoto);
