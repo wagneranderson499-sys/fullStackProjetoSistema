@@ -3,6 +3,7 @@
 // ==========================================
 let periodoSelecionado = inicioDoMes(new Date());
 let lancamentoEmEdicao = null;
+let saldoADescontar = 0;
 
 const elemento = id => document.getElementById(id);
 const escrever = (id, texto) => { elemento(id).textContent = texto; };
@@ -23,7 +24,9 @@ function atualizarPainel() {
     elemento('valorSaldo').classList.toggle('negativo', saldo <= -0.005);
     escrever('notaSaldo', `No fim de ${nomeDoMes(periodoSelecionado, false).toLowerCase()}`);
     escrever('valorReceitas', dinheiro(mes.receitas));
-    escrever('notaReceitas', compararComAnterior(mes.receitas, anterior.receitas, anterior.data));
+    escrever('notaReceitas', mes.receitas === 0 && obterSaldoInicial() > 0
+        ? `O saldo inicial de ${dinheiro(obterSaldoInicial())} não conta como receita`
+        : compararComAnterior(mes.receitas, anterior.receitas, anterior.data));
     escrever('valorDespesas', dinheiro(mes.despesas));
     escrever('notaDespesas', compararComAnterior(mes.despesas, anterior.despesas, anterior.data));
     escrever('valorResultado', dinheiro(mes.resultado));
@@ -41,9 +44,9 @@ function atualizarPainel() {
 }
 
 function compararComAnterior(valor, anterior, data) {
-    if (!(anterior > 0)) return 'Sem comparação com o mês anterior';
-    const diferenca = valor - anterior;
     const nome = nomeDoMes(data, false).toLowerCase();
+    if (!(anterior > 0)) return `Nada registrado em ${nome}`;
+    const diferenca = valor - anterior;
     if (Math.abs(diferenca) < 0.005) return `Igual a ${nome}`;
     return `${dinheiro(Math.abs(diferenca))} a ${diferenca > 0 ? 'mais' : 'menos'} que em ${nome}`;
 }
@@ -149,6 +152,7 @@ function preencherCategorias(escolhida) {
 
 function abrirLancamento(item = null) {
     lancamentoEmEdicao = item;
+    saldoADescontar = 0;
     const formulario = elemento('formLancamento');
     formulario.elements.tipo.value = item?.tipo || 'despesa';
     escrever('tituloLancamento', item ? 'Editar lançamento' : 'Novo lançamento');
@@ -204,6 +208,10 @@ function salvarLancamento(evento) {
         }
     }
     salvarLancamentos(lista);
+    // Só desconta o que já estava guardado como saldo inicial
+    if (saldoADescontar && dados.tipo === 'receita') {
+        salvarSaldoInicial(Math.max(obterSaldoInicial() - saldoADescontar, 0));
+    }
     elemento('janelaLancamento').close();
     periodoSelecionado = inicioDoMes(inicio);
     atualizarPainel();
@@ -249,6 +257,18 @@ function abrirSaldo() {
     elemento('erroSaldo').hidden = true;
     elemento('janelaSaldo').showModal();
     elemento('campoSaldo').select();
+}
+
+// O valor deixa de ser saldo inicial e vira uma receita, sem contar duas vezes
+function saldoViraReceita() {
+    const valor = lerValor(elemento('campoSaldo').value || '0');
+    if (!(valor > 0)) return mostrarErro('erroSaldo', 'Informe um valor maior que zero.', elemento('campoSaldo'));
+    elemento('janelaSaldo').close();
+    abrirLancamento();
+    elemento('formLancamento').elements.tipo.value = 'receita';
+    preencherCategorias();
+    elemento('campoValor').value = valorParaCampo(valor);
+    saldoADescontar = valor;
 }
 
 function salvarSaldo(evento) {
@@ -366,6 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
     elemento('formLancamento').elements.tipo.forEach(opcao => opcao.addEventListener('change', () => preencherCategorias()));
     elemento('btnSaldo').addEventListener('click', abrirSaldo);
     elemento('formSaldo').addEventListener('submit', salvarSaldo);
+    elemento('btnSaldoReceita').addEventListener('click', saldoViraReceita);
     elemento('btnLimites').addEventListener('click', abrirLimites);
     elemento('formLimites').addEventListener('submit', salvarLimites);
     elemento('btnExportarCSV').addEventListener('click', exportarCSV);

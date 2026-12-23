@@ -42,10 +42,10 @@
         </header>
 
         <section class="resumo" aria-label="Resumo do período">
+            <div class="cartao"><span class="rotulo">Saldo atual</span><strong class="valor" id="relSaldo"></strong><span class="nota" id="relSaldoNota"></span></div>
             <div class="cartao"><span class="rotulo">Receitas</span><strong class="valor" id="relReceitas"></strong><span class="nota" id="relReceitasNota"></span></div>
             <div class="cartao"><span class="rotulo">Despesas</span><strong class="valor" id="relDespesas"></strong><span class="nota" id="relDespesasNota"></span></div>
             <div class="cartao"><span class="rotulo">Resultado</span><strong class="valor" id="relResultado"></strong><span class="nota" id="relResultadoNota"></span></div>
-            <div class="cartao"><span class="rotulo">Maior despesa</span><strong class="valor" id="relMaior"></strong><span class="nota" id="relMaiorNota"></span></div>
         </section>
 
         <section class="cartao">
@@ -65,7 +65,7 @@
                 <div class="grafico"><canvas id="relGraficoSaldo" role="img" aria-label="Saldo no fim de cada mês"></canvas></div>
             </section>
             <section class="cartao">
-                <header><h2>Onde você mais gastou</h2></header>
+                <header><h2>Onde você mais gastou</h2><span class="nota" id="relMaior"></span></header>
                 <ul class="ranking" id="relRanking"></ul>
                 <div class="vazio" id="relSemRanking" hidden><p>Nenhuma despesa neste período.</p></div>
             </section>

@@ -259,3 +259,21 @@ html.light-mode .aviso button { color: #c7d2fe; }
     .tabela-meses .numero { font-size: 12px; }
     #periodo { flex: 1; }
 }
+
+/* Configurações */
+.ajustes { display: grid; gap: 20px; max-width: 720px; }
+.perfil { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.avatar.grande { width: 68px; height: 68px; border-radius: 20px; font-size: 20px; }
+.perfil-texto { display: grid; min-width: 0; }
+.perfil-texto strong { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.perfil-texto span { color: var(--texto-suave); overflow-wrap: anywhere; }
+.escondido { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.botao:has(:focus-visible) { outline: 2px solid var(--marca); outline-offset: 2px; }
+.nova-categoria { display: flex; gap: 10px; }
+.nova-categoria + .erro { margin-top: 8px; }
+.categorias { list-style: none; margin-top: 10px; }
+.categorias li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--linha); }
+.categorias li:last-child { border-bottom: 0; }
+.categorias li span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.nota { color: var(--texto-suave); font-size: 12px; }
+dialog p .texto-botao { font-size: inherit; }

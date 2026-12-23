@@ -163,9 +163,10 @@
         <dialog id="janelaSaldo" aria-labelledby="tituloSaldo">
             <h2 id="tituloSaldo">Saldo inicial</h2>
             <form method="dialog" id="formSaldo" novalidate>
-                <p>Quanto você tinha antes do primeiro lançamento. Receitas e despesas são somadas a partir daqui.</p>
+                <p>Use para o dinheiro que você já tinha antes de começar a usar o FinanceControl. Ele entra no saldo, mas não conta como receita.</p>
                 <label class="rotulado">Valor (R$)<input class="campo" id="campoSaldo" inputmode="decimal" autocomplete="off"></label>
                 <p class="erro" id="erroSaldo" role="alert" hidden></p>
+                <p>Recebeu esse dinheiro agora, como salário ou venda? <button type="button" class="texto-botao" id="btnSaldoReceita">Registrar como receita</button></p>
                 <div class="rodape">
                     <button type="button" class="botao" data-fechar>Cancelar</button>
                     <button type="submit" class="botao principal">Salvar</button>

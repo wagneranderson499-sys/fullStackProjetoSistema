@@ -27,9 +27,15 @@ function atualizarRelatorios() {
         ? `Você guardou ${Math.round(resultado / receitas * 100)}% do que recebeu`
         : 'Receitas menos despesas');
 
+    const saldoInicial = obterSaldoInicial();
+    const saldo = saldoAteOMes(lancamentos, new Date());
+    escrever('relSaldo', dinheiro(saldo));
+    document.getElementById('relSaldo').classList.toggle('negativo', saldo <= -0.005);
+    escrever('relSaldoNota', saldoInicial ? `Inclui ${dinheiro(saldoInicial)} de saldo inicial` : 'Receitas menos despesas');
+    if (!receitas && saldoInicial > 0) escrever('relReceitasNota', 'O saldo inicial não conta como receita');
+
     const maior = itens.filter(item => item.tipo === 'despesa').sort((a, b) => b.valor - a.valor)[0];
-    escrever('relMaior', maior ? dinheiro(maior.valor) : dinheiro(0));
-    escrever('relMaiorNota', maior ? `${maior.descricao}, ${new Date(maior.data).toLocaleDateString('pt-BR')}` : 'Nenhuma despesa');
+    escrever('relMaior', maior ? `Maior despesa: ${maior.descricao}, ${dinheiro(maior.valor)}` : '');
 
     graficoReceitasDespesas('relGraficoMeses', meses);
     graficoSaldo('relGraficoSaldo', meses.map(mes => ({ data: mes.data, saldo: saldoAteOMes(lancamentos, mes.data) })));

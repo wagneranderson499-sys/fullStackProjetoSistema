@@ -1,416 +1,209 @@
 // ==========================================
-// CONFIGURAÇÕES E INICIALIZAÇÃO
+// CONFIGURAÇÕES DA CONTA
 // ==========================================
-const CATEGORIAS_PADRAO = [
-    'Alimentação', 'Moradia', 'Transporte', 
-    'Lazer', 'Saúde', 'Educação', 'Serviços', 'Outros'
-];
+const elemento = id => document.getElementById(id);
 
-function getStorageKey(chave) {
-    const usuarioId = localStorage.getItem('usuarioId') || 'convidado';
-    return `${chave}_${usuarioId}`;
+function mostrarErro(id, mensagem, campo) {
+    elemento(id).textContent = mensagem;
+    elemento(id).hidden = false;
+    campo?.focus();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    checarAutenticacao();
-    carregarPerfilUsuario();
-    carregarCategorias();
-});
+async function enviarParaConta(caminho, dados) {
+    const resposta = await fetch(`/api/usuarios/${caminho}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+        },
+        body: JSON.stringify(dados)
+    });
+    const corpo = await resposta.json().catch(() => ({}));
+    if (!resposta.ok) throw new Error(corpo.message || 'Não foi possível salvar. Tente novamente.');
+    return corpo;
+}
+// O navegador usa TypeError quando não consegue falar com o servidor
+function mensagemDoErro(erro) {
+    return erro instanceof TypeError ? 'Sem conexão com o servidor. Tente novamente.' : erro.message;
+}
+async function comBotaoOcupado(formulario, tarefa) {
+    const botao = formulario.querySelector('[type="submit"]');
+    botao.disabled = true;
+    try { await tarefa(); } finally { botao.disabled = false; }
+}
 
-function checarAutenticacao() {
-    const usuarioId = localStorage.getItem('usuarioId');
-    if (!usuarioId) {
-        window.location.href = 'telaLogin.html';
+// ------------------------------------------
+// PERFIL
+// ------------------------------------------
+function mostrarPerfil() {
+    mostrarUsuario();
+    elemento('nomePerfil').textContent = localStorage.getItem('usuarioNome') || 'Usuário';
+    elemento('emailPerfil').textContent = localStorage.getItem('usuarioEmail') || '';
+    elemento('avatarPerfil').replaceChildren(...[...elemento('avatarUsuario').childNodes].map(no => no.cloneNode(true)));
+    elemento('btnRemoverFoto').hidden = !localStorage.getItem(getStorageKey('fotoPerfil'));
+}
+
+// Guarda uma cópia pequena e quadrada: fotos de celular não cabem no navegador
+async function trocarFoto(evento) {
+    const arquivo = evento.target.files[0];
+    evento.target.value = '';
+    if (!arquivo) return;
+    const endereco = URL.createObjectURL(arquivo);
+    try {
+        const imagem = new Image();
+        imagem.src = endereco;
+        await imagem.decode();
+        const lado = Math.min(imagem.naturalWidth, imagem.naturalHeight);
+        const tela = document.createElement('canvas');
+        tela.width = tela.height = 256;
+        tela.getContext('2d').drawImage(imagem,
+            (imagem.naturalWidth - lado) / 2, (imagem.naturalHeight - lado) / 2, lado, lado, 0, 0, 256, 256);
+        localStorage.setItem(getStorageKey('fotoPerfil'), tela.toDataURL('image/jpeg', 0.85));
+        mostrarPerfil();
+        mostrarAviso('Foto atualizada.');
+    } catch (erro) {
+        console.error('Erro ao ler a foto:', erro);
+        mostrarAviso('Não foi possível usar essa imagem. Tente outra.');
+    } finally {
+        URL.revokeObjectURL(endereco);
     }
 }
 
-function handleLogout() {
-    encerrarSessao();
-}
-
-// ==========================================
-// CARREGAMENTO E PERFIL DO USUÁRIO
-// ==========================================
-function carregarPerfilUsuario() {
-    const nome = localStorage.getItem('usuarioNome') || 'Usuário';
-    const email = localStorage.getItem('usuarioEmail') || 'usuario@email.com';
+function removerFoto() {
     const foto = localStorage.getItem(getStorageKey('fotoPerfil'));
-
-    // Atualiza nome e email na sidebar e header
-    const elSidebarName = document.querySelector('aside .text-xs.font-semibold');
-    if (elSidebarName) elSidebarName.textContent = nome;
-
-    const elProfileName = document.querySelector('section h2.text-sm');
-    const elProfileEmail = document.querySelector('section p.text-xs');
-    if (elProfileName) elProfileName.textContent = nome;
-    if (elProfileEmail) elProfileEmail.textContent = email;
-
-    // Gerar iniciais dinâmicas
-    const partesNome = nome.trim().split(' ');
-    let iniciais = 'US';
-    if (partesNome.length >= 2) {
-        iniciais = partesNome[0][0] + partesNome[1][0];
-    } else if (partesNome.length === 1 && partesNome[0].length > 0) {
-        iniciais = partesNome[0].slice(0, 2);
-    }
-    iniciais = iniciais.toUpperCase();
-
-    const elSidebarText = document.getElementById('sidebarAvatarText');
-    const elAvatarInitials = document.getElementById('avatarInitials');
-    if (elSidebarText) elSidebarText.textContent = iniciais;
-    if (elAvatarInitials) elAvatarInitials.textContent = iniciais;
-
-    if (foto) {
-        exibirFotoPerfil(foto);
-    }
-}
-
-// ==========================================
-// GERENCIAMENTO DE FOTO DE PERFIL
-// ==========================================
-function handleImageUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-        alert('Por favor, selecione um arquivo de imagem válido.');
-        return;
-    }
-
-    if (file.size > 2 * 1024 * 1024) {
-        alert('A imagem deve ter no máximo 2MB.');
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        const base64Image = e.target.result;
-        localStorage.setItem(getStorageKey('fotoPerfil'), base64Image);
-        exibirFotoPerfil(base64Image);
-    };
-    reader.readAsDataURL(file);
-}
-
-function exibirFotoPerfil(src) {
-    // Foto Sidebar
-    const sideText = document.getElementById('sidebarAvatarText');
-    const sideImg = document.getElementById('sidebarAvatarImg');
-    if (sideText && sideImg) {
-        sideText.classList.add('hidden');
-        sideImg.src = src;
-        sideImg.classList.remove('hidden');
-    }
-
-    // Foto Card Principal
-    const mainText = document.getElementById('avatarInitials');
-    const mainImg = document.getElementById('avatarImg');
-    if (mainText && mainImg) {
-        mainText.classList.add('hidden');
-        mainImg.src = src;
-        mainImg.classList.remove('hidden');
-    }
-}
-
-function removeProfileImage() {
     localStorage.removeItem(getStorageKey('fotoPerfil'));
-
-    const sideText = document.getElementById('sidebarAvatarText');
-    const sideImg = document.getElementById('sidebarAvatarImg');
-    if (sideText && sideImg) {
-        sideText.classList.remove('hidden');
-        sideImg.classList.add('hidden');
-        sideImg.src = '';
-    }
-
-    const mainText = document.getElementById('avatarInitials');
-    const mainImg = document.getElementById('avatarImg');
-    if (mainText && mainImg) {
-        mainText.classList.remove('hidden');
-        mainImg.classList.add('hidden');
-        mainImg.src = '';
-    }
-
-    const fileInput = document.getElementById('profileImageInput');
-    if (fileInput) fileInput.value = '';
-}
-
-// ==========================================
-// GESTÃO DE CATEGORIAS (ADICIONAR/LISTAR/EXCLUIR)
-// ==========================================
-function obterCategoriasDoUsuario() {
-    const salvas = localStorage.getItem(getStorageKey('categorias'));
-    if (salvas) {
-        return JSON.parse(salvas);
-    }
-    localStorage.setItem(getStorageKey('categorias'), JSON.stringify(CATEGORIAS_PADRAO));
-    return [...CATEGORIAS_PADRAO];
-}
-
-function carregarCategorias() {
-    const container = document.getElementById('categoryListContainer');
-    if (!container) return;
-
-    const categorias = obterCategoriasDoUsuario();
-    container.innerHTML = '';
-
-    if (categorias.length === 0) {
-        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-2">Nenhuma categoria cadastrada.</p>`;
-        return;
-    }
-
-    categorias.forEach((cat) => {
-        const itemDiv = document.createElement('div');
-        itemDiv.className = 'flex items-center justify-between bg-zinc-950 border border-zinc-800/80 rounded-lg px-3.5 py-2.5 transition hover:border-zinc-700/80';
-        
-        itemDiv.innerHTML = `
-            <span class="text-xs font-medium text-zinc-200">${cat}</span>
-            <button type="button" onclick="removeCategory('${cat}')" title="Excluir Categoria" class="text-zinc-500 hover:text-rose-400 p-1 rounded transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                </svg>
-            </button>
-        `;
-
-        container.appendChild(itemDiv);
+    mostrarPerfil();
+    mostrarAviso('Foto removida.', {
+        rotulo: 'Desfazer',
+        executar: () => { localStorage.setItem(getStorageKey('fotoPerfil'), foto); mostrarPerfil(); }
     });
 }
 
-function addNewCategory() {
-    const input = document.getElementById('newCategoryName');
-    if (!input) return;
-
-    const nomeCategoria = input.value.trim();
-
-    if (!nomeCategoria) {
-        alert('Digite o nome da categoria.');
-        return;
-    }
-
-    const categorias = obterCategoriasDoUsuario();
-
-    const jaExiste = categorias.some(cat => cat.toLowerCase() === nomeCategoria.toLowerCase());
-    if (jaExiste) {
-        alert('Esta categoria já existe!');
-        return;
-    }
-
-    categorias.push(nomeCategoria);
-    localStorage.setItem(getStorageKey('categorias'), JSON.stringify(categorias));
-
-    input.value = '';
-    carregarCategorias();
-    window.dispatchEvent(new Event('categoriasAtualizadas'));
+function abrirNome() {
+    elemento('campoNome').value = localStorage.getItem('usuarioNome') || '';
+    elemento('erroNome').hidden = true;
+    elemento('janelaNome').showModal();
 }
 
-function removeCategory(nomeCategoria) {
-    if (!confirm(`Deseja realmente remover a categoria "${nomeCategoria}"?`)) {
-        return;
-    }
-
-    let categorias = obterCategoriasDoUsuario();
-    categorias = categorias.filter(cat => cat !== nomeCategoria);
-
-    localStorage.setItem(getStorageKey('categorias'), JSON.stringify(categorias));
-    carregarCategorias();
-    window.dispatchEvent(new Event('categoriasAtualizadas'));
-}
-
-// ==========================================
-// MODAL DE ALTERAÇÃO DE SENHA E VALIDAÇÃO
-// ==========================================
-function openPasswordModal() {
-    const modal = document.getElementById('passwordModal');
-    if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-    }
-}
-
-function closePasswordModal() {
-    const modal = document.getElementById('passwordModal');
-    const form = document.getElementById('passwordForm');
-    if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }
-    if (form) form.reset();
-    
-    const meter = document.getElementById('strengthMeter');
-    const feedback = document.getElementById('passwordFeedback');
-    if (meter) meter.style.width = '0%';
-    if (feedback) feedback.textContent = '';
-}
-
-function togglePasswordVisibility(inputId) {
-    const input = document.getElementById(inputId);
-    if (input) {
-        input.type = input.type === 'password' ? 'text' : 'password';
-    }
-}
-
-function updateReqStatus(element, isValid) {
-    if (element) {
-        if (isValid) {
-            element.classList.remove('text-zinc-400');
-            element.classList.add('text-emerald-400', 'font-medium');
-        } else {
-            element.classList.remove('text-emerald-400', 'font-medium');
-            element.classList.add('text-zinc-400');
+async function salvarNome(evento) {
+    evento.preventDefault();
+    const nome = elemento('campoNome').value.trim();
+    if (!nome) return mostrarErro('erroNome', 'Escreva seu nome.', elemento('campoNome'));
+    await comBotaoOcupado(evento.target, async () => {
+        try {
+            await enviarParaConta(`${usuarioAtual()}/nome`, { nome });
+            localStorage.setItem('usuarioNome', nome);
+            elemento('janelaNome').close();
+            mostrarPerfil();
+            mostrarAviso('Nome atualizado.');
+        } catch (erro) {
+            mostrarErro('erroNome', mensagemDoErro(erro));
         }
-    }
+    });
 }
 
-function evaluatePasswordStrength() {
-    const input = document.getElementById('newPassword');
-    if (!input) return;
-    const password = input.value;
-    const meter = document.getElementById('strengthMeter');
-
-    const reqLength = document.getElementById('req-length');
-    const reqUpper = document.getElementById('req-uppercase');
-    const reqNumber = document.getElementById('req-number');
-    const reqSpecial = document.getElementById('req-special');
-
-    const hasLength = password.length >= 8;
-    const hasUpper = /[A-Z]/.test(password);
-    const hasNumber = /[0-9]/.test(password);
-    const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-
-    updateReqStatus(reqLength, hasLength);
-    updateReqStatus(reqUpper, hasUpper);
-    updateReqStatus(reqNumber, hasNumber);
-    updateReqStatus(reqSpecial, hasSpecial);
-
-    let score = 0;
-    if (hasLength) score++;
-    if (hasUpper) score++;
-    if (hasNumber) score++;
-    if (hasSpecial) score++;
-
-    const percentages = ['w-0', 'w-1/4 bg-red-500', 'w-2/4 bg-orange-500', 'w-3/4 bg-yellow-500', 'w-full bg-emerald-500'];
-    if (meter) {
-        meter.className = `h-full transition-all duration-300 ${percentages[score]}`;
-    }
+// ------------------------------------------
+// CATEGORIAS
+// ------------------------------------------
+function mostrarCategorias() {
+    const categorias = obterCategorias();
+    elemento('listaCategorias').replaceChildren(...categorias.map(nome => criar('li', {},
+        criar('span', {}, nome),
+        criar('button', {
+            type: 'button', class: 'so-icone', 'aria-label': `Excluir ${nome}`, title: 'Excluir',
+            disabled: categorias.length === 1, onclick: () => excluirCategoria(nome)
+        }, icone('excluir')))));
 }
 
-async function handlePasswordUpdate(event) {
-    event.preventDefault();
+function adicionarCategoria(evento) {
+    evento.preventDefault();
+    const campo = elemento('campoNovaCategoria');
+    const nome = campo.value.trim().replace(/\s+/g, ' ');
+    const categorias = obterCategorias();
+    if (!nome) return mostrarErro('erroCategoria', 'Escreva o nome da categoria.', campo);
+    if (categorias.some(outra => outra.toLowerCase() === nome.toLowerCase())) {
+        return mostrarErro('erroCategoria', 'Essa categoria já existe.', campo);
+    }
+    gravarJSON('categorias', [...categorias, nome]);
+    elemento('erroCategoria').hidden = true;
+    campo.value = '';
+    mostrarCategorias();
+    mostrarAviso(`Categoria ${nome} adicionada.`);
+}
 
-    const currentPasswordInput = document.getElementById('currentPassword');
-    const currentPassword = currentPasswordInput ? currentPasswordInput.value : '';
-    const newPassword = document.getElementById('newPassword').value;
-    const confirmNewPassword = document.getElementById('confirmNewPassword').value;
-    const feedback = document.getElementById('passwordFeedback');
+function excluirCategoria(nome) {
+    const categorias = obterCategorias();
+    const limites = obterLimites();
+    gravarJSON('categorias', categorias.filter(outra => outra !== nome));
+    const { [nome]: removido, ...demais } = limites;
+    gravarJSON('limites', demais);
+    mostrarCategorias();
+    mostrarAviso(`Categoria ${nome} excluída. Os lançamentos dela continuam.`, {
+        rotulo: 'Desfazer',
+        executar: () => { gravarJSON('categorias', categorias); gravarJSON('limites', limites); mostrarCategorias(); }
+    });
+}
 
-    if (newPassword !== confirmNewPassword) {
-        if (feedback) {
-            feedback.innerText = "As senhas não coincidem.";
-            feedback.className = "text-xs font-medium min-h-[16px] text-red-400";
+// ------------------------------------------
+// SENHA
+// ------------------------------------------
+function abrirSenha() {
+    elemento('formSenha').reset();
+    elemento('erroSenha').hidden = true;
+    elemento('janelaSenha').showModal();
+}
+
+async function salvarSenha(evento) {
+    evento.preventDefault();
+    const atual = elemento('senhaAtual').value;
+    const nova = elemento('senhaNova').value;
+    if (!atual) return mostrarErro('erroSenha', 'Digite a senha atual.', elemento('senhaAtual'));
+    if (nova.length < 8 || !/\d/.test(nova) || !/[^\p{L}\d\s]/u.test(nova)) {
+        return mostrarErro('erroSenha', 'A nova senha precisa de 8 caracteres, um número e um símbolo.', elemento('senhaNova'));
+    }
+    if (nova !== elemento('senhaRepetida').value) {
+        return mostrarErro('erroSenha', 'As duas senhas novas estão diferentes.', elemento('senhaRepetida'));
+    }
+    await comBotaoOcupado(evento.target, async () => {
+        try {
+            const dados = await enviarParaConta('alterar-senha', {
+                email: localStorage.getItem('usuarioEmail'), senhaAtual: atual, novaSenha: nova
+            });
+            if (dados.token) localStorage.setItem('token', dados.token);
+            elemento('janelaSenha').close();
+            mostrarAviso('Senha alterada.');
+        } catch (erro) {
+            mostrarErro('erroSenha', mensagemDoErro(erro));
         }
-        return;
-    }
+    });
+}
 
-    if (newPassword.length < 8) {
-        if (feedback) {
-            feedback.innerText = "A nova senha precisa ter no mínimo 8 caracteres.";
-            feedback.className = "text-xs font-medium min-h-[16px] text-red-400";
-        }
-        return;
-    }
+// ------------------------------------------
+// INÍCIO
+// ------------------------------------------
+function marcarTema() {
+    const claro = document.documentElement.classList.contains('light-mode');
+    document.querySelector(`input[name="tema"][value="${claro ? 'light' : 'dark'}"]`).checked = true;
+}
 
-    const email = localStorage.getItem('usuarioEmail') || localStorage.getItem('userEmail');
+document.addEventListener('DOMContentLoaded', () => {
+    if (!iniciarPagina(marcarTema)) return;
 
-    if (!email) {
-        if (feedback) {
-            feedback.innerText = "E-mail não identificado. Faça login novamente.";
-            feedback.className = "text-xs font-medium min-h-[16px] text-red-400";
-        }
-        return;
-    }
+    mostrarPerfil();
+    mostrarCategorias();
+    marcarTema();
+    // A demonstração não tem conta no servidor
+    ['btnNome', 'btnSenha'].forEach(id => { elemento(id).hidden = emDemonstracao(); });
 
-  try {
-    if (feedback) {
-        feedback.innerText = "Enviando alteração...";
-        feedback.className = "text-xs font-medium min-h-[16px] text-zinc-400";
-    }
-
-
- const response = await fetch('/api/usuarios/alterar-senha', {
-    method: 'PUT',
-    headers: {
-        'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-        email: email,
-        senhaAtual: currentPassword,
-        novaSenha: newPassword
-    })
+    elemento('campoFoto').addEventListener('change', trocarFoto);
+    elemento('btnRemoverFoto').addEventListener('click', removerFoto);
+    elemento('btnNome').addEventListener('click', abrirNome);
+    elemento('formNome').addEventListener('submit', salvarNome);
+    elemento('formCategoria').addEventListener('submit', adicionarCategoria);
+    elemento('btnSenha').addEventListener('click', abrirSenha);
+    elemento('formSenha').addEventListener('submit', salvarSenha);
+    elemento('btnSairConta').addEventListener('click', encerrarSessao);
+    elemento('tema').addEventListener('change', alternarTema);
+    document.querySelectorAll('[data-fechar]').forEach(botao =>
+        botao.addEventListener('click', () => botao.closest('dialog').close()));
 });
-
-        if (response.ok) {
-            const dados = await response.json().catch(() => null);
-            if (dados?.token) localStorage.setItem('token', dados.token);
-
-            if (feedback) {
-                feedback.innerText = "Senha alterada com sucesso!";
-                feedback.className = "text-xs font-medium min-h-[16px] text-emerald-400";
-            }
-            
-            setTimeout(() => {
-                const form = document.getElementById('passwordForm');
-                if (form) form.reset();
-                if (typeof evaluatePasswordStrength === 'function') {
-                    evaluatePasswordStrength();
-                }
-                closePasswordModal();
-            }, 1500);
-        } else {
-            const errorMsg = await response.text();
-            if (feedback) {
-                feedback.innerText = errorMsg || "Erro ao alterar a senha. Verifique sua senha atual.";
-                feedback.className = "text-xs font-medium min-h-[16px] text-red-400";
-            }
-        }
-    } catch (error) {
-        console.error('Erro:', error);
-        if (feedback) {
-            feedback.innerText = "Falha de conexão com o servidor.";
-            feedback.className = "text-xs font-medium min-h-[16px] text-red-400";
-        }
-    }
-}
-
-function carregarUsuarioSidebar() {
-    // 1. Pega o nome do usuário salvo no login usando a chave correta
-    const nomeUsuario = localStorage.getItem('usuarioNome') || 'Usuário';
-    
-    // 2. Seleciona os elementos do HTML da tela de configurações
-    const elNome = document.getElementById('nomeUsuarioSidebar');
-    const elAvatar = document.getElementById('avatarUsuario');
-
-    // 3. Preenche o nome do usuário
-    if (elNome) {
-        elNome.textContent = nomeUsuario;
-    }
-
-    // 4. Calcula e insere as iniciais do avatar
-    if (elAvatar) {
-        const partesNome = nomeUsuario.trim().split(' ');
-        let iniciais = '';
-
-        if (partesNome.length >= 2) {
-            // Primeira letra do primeiro nome + Primeira letra do segundo nome
-            iniciais = partesNome[0][0] + partesNome[1][0];
-        } else if (partesNome.length === 1 && partesNome[0].length > 0) {
-            // Se for nome único, pega as duas primeiras letras
-            iniciais = partesNome[0].slice(0, 2);
-        } else {
-            iniciais = 'US';
-        }
-
-        elAvatar.textContent = iniciais.toUpperCase();
-    }
-}
-
-// Executa automaticamente quando a página de configurações terminar de carregar
-document.addEventListener('DOMContentLoaded', carregarUsuarioSidebar);
