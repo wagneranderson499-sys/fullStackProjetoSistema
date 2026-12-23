@@ -15,7 +15,7 @@ A hospedagem é gratuita, então o primeiro acesso pode levar cerca de um minuto
 - Definir um limite por categoria e acompanhar quanto resta
 - Buscar, filtrar, editar e excluir lançamentos, com opção de desfazer
 - Comparar 3, 6 ou 12 meses na página de relatórios
-- Baixar o relatório do mês em PDF, com gráficos, ou em planilha CSV
+- Baixar o relatório do mês em PDF, com gráficos, ou em planilha do Excel
 - Usar no computador ou no celular, em tema claro ou escuro
 
 ## Tecnologias

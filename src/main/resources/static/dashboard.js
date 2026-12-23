@@ -91,7 +91,7 @@ function mostrarLancamentos(itens, totalGeral) {
 
     elemento('listaLancamentos').replaceChildren(...visiveis.map(linhaDoLancamento));
     elemento('filtros').hidden = !itens.length;
-    elemento('btnExportarCSV').hidden = !itens.length;
+    elemento('btnExportarPlanilha').hidden = !itens.length;
     elemento('tabelaLancamentos').hidden = !visiveis.length;
 
     const vazio = elemento('semLancamentos');
@@ -351,29 +351,32 @@ function mostrarFaixaDeExemplo(lancamentos) {
     elemento('linkCriarConta').hidden = !demonstracao;
 }
 
-function exportarCSV() {
-    const { itens } = resumoDoMes(obterLancamentos(), periodoSelecionado);
-    const escapar = valor => {
-        let texto = String(valor ?? '');
-        // Evita que a planilha interprete o texto como fórmula
-        if (/^[=+@\t\r]/.test(texto) || /^-\D/.test(texto)) texto = `'${texto}`;
-        return `"${texto.replace(/"/g, '""')}"`;
-    };
-    const linhas = [['Data', 'Tipo', 'Descrição', 'Categoria', 'Valor (R$)'], ...[...itens]
-        .sort((a, b) => new Date(a.data) - new Date(b.data))
-        .map(item => [
-            new Date(item.data).toLocaleDateString('pt-BR'),
-            item.tipo === 'receita' ? 'Receita' : 'Despesa',
-            item.descricao, item.categoria,
-            (item.tipo === 'receita' ? item.valor : -item.valor).toFixed(2).replace('.', ',')
-        ])];
-    const csv = '\uFEFF' + linhas.map(colunas => colunas.map(escapar).join(';')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const link = criar('a', { href: url, download: `financecontrol-${chaveMes(periodoSelecionado)}.csv` });
+function exportarPlanilha() {
+    const lancamentos = obterLancamentos();
+    const { itens, receitas, despesas } = resumoDoMes(lancamentos, periodoSelecionado);
+    const totais = totaisPorCategoria(itens);
+    const bytes = criarPlanilha({
+        mes: nomeDoMes(periodoSelecionado).toLowerCase(),
+        receitas,
+        despesas,
+        saldo: saldoAteOMes(lancamentos, periodoSelecionado),
+        categorias: [...totais].filter(([, valor]) => valor > 0).sort((a, b) => b[1] - a[1])
+            .map(([nome, valor]) => ({ nome, valor })),
+        limites: Object.entries(obterLimites()).filter(([, limite]) => limite > 0)
+            .map(([nome, limite]) => ({ nome, limite, gasto: totais.get(nome) || 0 })),
+        itens: [...itens].sort((a, b) => new Date(a.data) - new Date(b.data)).map(item => ({
+            data: new Date(item.data), receita: item.tipo === 'receita',
+            descricao: item.descricao, categoria: item.categoria, valor: item.valor
+        }))
+    });
+    const url = URL.createObjectURL(new Blob([bytes], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    }));
+    const link = criar('a', { href: url, download: `financecontrol-${chaveMes(periodoSelecionado)}.xlsx` });
     document.body.append(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 // ------------------------------------------
@@ -393,7 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
     elemento('btnSaldoReceita').addEventListener('click', saldoViraReceita);
     elemento('btnLimites').addEventListener('click', abrirLimites);
     elemento('formLimites').addEventListener('submit', salvarLimites);
-    elemento('btnExportarCSV').addEventListener('click', exportarCSV);
+    elemento('btnExportarPlanilha').addEventListener('click', exportarPlanilha);
     elemento('btnApagarExemplos').addEventListener('click', () => { apagarExemplos(); atualizarPainel(); });
     elemento('filtroBusca').addEventListener('input', atualizarPainel);
     elemento('filtroTipo').addEventListener('change', atualizarPainel);
