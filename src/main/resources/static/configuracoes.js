@@ -349,6 +349,9 @@ async function handlePasswordUpdate(event) {
 });
 
         if (response.ok) {
+            const dados = await response.json().catch(() => null);
+            if (dados?.token) localStorage.setItem('token', dados.token);
+
             if (feedback) {
                 feedback.innerText = "Senha alterada com sucesso!";
                 feedback.className = "text-xs font-medium min-h-[16px] text-emerald-400";

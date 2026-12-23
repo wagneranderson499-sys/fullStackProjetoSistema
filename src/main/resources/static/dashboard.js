@@ -1,7 +1,7 @@
 // ==========================================
 // CONFIGURAÇÕES GLOBAIS E AUTENTICAÇÃO
 // ==========================================
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = '/api';
 
 // Lista padrão de categorias pré-definidas no Front
 const CATEGORIAS_PADRAO = [
@@ -40,6 +40,13 @@ function checarAutenticacao() {
 function fazerLogout() {
     localStorage.clear();
     sessionStorage.clear();
+    window.location.href = 'telaLogin.html';
+}
+
+// Sessão vencida: sai da conta sem apagar os lançamentos salvos neste navegador
+function encerrarSessaoExpirada() {
+    ['token', 'usuarioId', 'usuarioNome', 'usuarioEmail', 'usuarioSaldo', 'usuarioLogado']
+        .forEach(chave => localStorage.removeItem(chave));
     window.location.href = 'telaLogin.html';
 }
 
@@ -146,7 +153,7 @@ async function carregarUsuario() {
         });
 
         if (response.status === 401 || response.status === 403) {
-            fazerLogout();
+            encerrarSessaoExpirada();
             return;
         }
 

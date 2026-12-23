@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.exercicio.demo.Model.Usuario;
 import com.exercicio.demo.Repository.UsuarioRepository;
 import com.exercicio.demo.Service.EmailService;
+import com.exercicio.demo.Service.TokenService;
 import com.exercicio.demo.Service.UsuarioService;
 
 @RestController
@@ -30,16 +32,26 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
     private final UsuarioRepository usuarioRepository;
     private final EmailService emailService;
+    private final TokenService tokenService;
 
     // Injeção via Construtor das dependências
     public UsuarioController(
             UsuarioService usuarioService,
             UsuarioRepository usuarioRepository,
-            EmailService emailService) {
+            EmailService emailService,
+            TokenService tokenService) {
 
         this.usuarioService = usuarioService;
         this.usuarioRepository = usuarioRepository;
         this.emailService = emailService;
+        this.tokenService = tokenService;
+    }
+
+    // Cada pessoa só acessa a própria conta
+    private ResponseEntity<?> acessoNegado() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+            Map.of("message", "Você só pode acessar a sua própria conta.")
+        );
     }
 
     @PostMapping("/register")
@@ -133,6 +145,7 @@ public class UsuarioController {
 
                 Map<String, Object> response = new HashMap<>();
 
+                response.put("token", tokenService.gerar(usuario));
                 response.put("id", usuario.getId());
                 response.put(
                     "email",
@@ -170,9 +183,22 @@ public class UsuarioController {
         return ResponseEntity.badRequest().body(erroResponse);
     }
 
+    // Dados de quem está logado
+    @GetMapping("/me")
+    public ResponseEntity<?> buscarUsuarioLogado(
+            @AuthenticationPrincipal Long usuarioLogadoId) {
+
+        return buscarUsuarioPorId(usuarioLogadoId, usuarioLogadoId);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> buscarUsuarioPorId(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioLogadoId) {
+
+        if (!id.equals(usuarioLogadoId)) {
+            return acessoNegado();
+        }
 
         return usuarioRepository.findById(id)
             .map(usuario -> ResponseEntity.ok(
@@ -195,7 +221,12 @@ public class UsuarioController {
     @PutMapping("/{id}/saldo")
     public ResponseEntity<?> atualizarSaldo(
             @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioLogadoId,
             @RequestBody Map<String, Object> payload) {
+
+        if (!id.equals(usuarioLogadoId)) {
+            return acessoNegado();
+        }
 
         try {
 
@@ -392,7 +423,12 @@ public ResponseEntity<?> validarCodigoRedefinicao(
 
     @PostMapping("/{id}/solicitar-redefinicao")
     public ResponseEntity<?> solicitarRedefinicaoPorId(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioLogadoId) {
+
+        if (!id.equals(usuarioLogadoId)) {
+            return acessoNegado();
+        }
 
         Optional<Usuario> usuarioOpt =
                 usuarioRepository.findById(id);
@@ -616,10 +652,17 @@ public ResponseEntity<?> redefinirSenha(
 
         if (atualizado) {
 
+            // A troca derruba as sessões antigas; esta continua com um token novo
+            Usuario usuario = usuarioRepository
+                .findByEmail(email.trim().toLowerCase())
+                .orElseThrow();
+
             return ResponseEntity.ok(
                 Map.of(
                     "message",
-                    "Senha alterada com sucesso!"
+                    "Senha alterada com sucesso!",
+                    "token",
+                    tokenService.gerar(usuario)
                 )
             );
         }
@@ -636,7 +679,12 @@ public ResponseEntity<?> redefinirSenha(
 @PutMapping("/{id}/nome")
 public ResponseEntity<?> atualizarNome(
         @PathVariable Long id,
+        @AuthenticationPrincipal Long usuarioLogadoId,
         @RequestBody Map<String, String> payload) {
+
+    if (!id.equals(usuarioLogadoId)) {
+        return acessoNegado();
+    }
 
     String novoNome = payload.get("nome");
 
