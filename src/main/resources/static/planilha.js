@@ -191,4 +191,6 @@
     }
 
     window.criarPlanilha = criarPlanilha;
+    // Usado também por documento.js
+    window.arquivoOffice = { juntarEmZip, escaparXml };
 }());

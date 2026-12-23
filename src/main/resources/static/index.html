@@ -100,7 +100,7 @@
             <section class="cartao">
                 <header>
                     <h2>Lançamentos</h2>
-                    <button type="button" class="texto-botao" id="btnExportarPlanilha">Baixar no Excel</button>
+                    <button type="button" class="texto-botao" id="btnExportar">Exportar</button>
                 </header>
                 <div class="filtros" id="filtros">
                     <label class="busca"><svg class="icone" aria-hidden="true"><use href="icones.svg#busca"></use></svg><input type="search" class="campo" id="filtroBusca" placeholder="Buscar por descrição" aria-label="Buscar por descrição"></label>
@@ -187,6 +187,27 @@
             </form>
         </dialog>
 
+        <dialog id="janelaExportar" aria-labelledby="tituloExportar">
+            <h2 id="tituloExportar">Exportar o mês</h2>
+            <div class="formatos">
+                <button type="button" id="exportarPDF"><strong>PDF</strong><span>Para imprimir ou mandar para alguém</span></button>
+                <button type="button" id="exportarExcel"><strong>Excel</strong><span>Para mexer nos números</span></button>
+                <button type="button" id="exportarWord"><strong>Word</strong><span>Para editar ou juntar em outro documento</span></button>
+                <button type="button" id="exportarImagem"><strong>Imagem</strong><span>Resumo do mês para mandar no WhatsApp</span></button>
+            </div>
+            <div class="rodape"><button type="button" class="botao" data-fechar>Cancelar</button></div>
+        </dialog>
+
+        <dialog id="janelaImagem" aria-labelledby="tituloImagem">
+            <h2 id="tituloImagem">Imagem do mês</h2>
+            <canvas id="telaImagem" role="img" aria-label="Prévia da imagem com o resumo do mês"></canvas>
+            <label class="marcar"><input type="checkbox" id="esconderValores">Esconder os valores e mostrar só as porcentagens</label>
+            <div class="rodape">
+                <button type="button" class="botao" data-fechar>Cancelar</button>
+                <button type="button" class="botao principal" id="btnEnviarImagem">Baixar imagem</button>
+            </div>
+        </dialog>
+
         <dialog id="janelaExcluir" aria-labelledby="tituloExcluir">
             <h2 id="tituloExcluir">Excluir lançamento repetido</h2>
             <p id="textoExcluir"></p>
@@ -203,6 +224,9 @@
 <script src="sincronizacao.js" defer></script>
 <script src="graficos.js" defer></script>
 <script src="planilha.js" defer></script>
+<script src="documento.js" defer></script>
+<script src="imagem.js" defer></script>
+<script src="exportar.js" defer></script>
 <script src="dashboard.js" defer></script>
 <script src="guia.js" defer></script>
 <script src="relatorio-pdf.js" defer></script>

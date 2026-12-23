@@ -91,7 +91,7 @@ function mostrarLancamentos(itens, totalGeral) {
 
     elemento('listaLancamentos').replaceChildren(...visiveis.map(linhaDoLancamento));
     elemento('filtros').hidden = !itens.length;
-    elemento('btnExportarPlanilha').hidden = !itens.length;
+    elemento('btnExportar').hidden = !itens.length;
     elemento('tabelaLancamentos').hidden = !visiveis.length;
 
     const vazio = elemento('semLancamentos');
@@ -338,7 +338,7 @@ function salvarLimites(evento) {
 }
 
 // ------------------------------------------
-// EXEMPLOS E PLANILHA
+// EXEMPLOS
 // ------------------------------------------
 function mostrarFaixaDeExemplo(lancamentos) {
     const temExemplos = lancamentos.some(item => item.exemplo);
@@ -349,34 +349,6 @@ function mostrarFaixaDeExemplo(lancamentos) {
         : 'O painel está mostrando dados de exemplo.');
     elemento('btnApagarExemplos').hidden = demonstracao || !temExemplos;
     elemento('linkCriarConta').hidden = !demonstracao;
-}
-
-function exportarPlanilha() {
-    const lancamentos = obterLancamentos();
-    const { itens, receitas, despesas } = resumoDoMes(lancamentos, periodoSelecionado);
-    const totais = totaisPorCategoria(itens);
-    const bytes = criarPlanilha({
-        mes: nomeDoMes(periodoSelecionado).toLowerCase(),
-        receitas,
-        despesas,
-        saldo: saldoAteOMes(lancamentos, periodoSelecionado),
-        categorias: [...totais].filter(([, valor]) => valor > 0).sort((a, b) => b[1] - a[1])
-            .map(([nome, valor]) => ({ nome, valor })),
-        limites: Object.entries(obterLimites()).filter(([, limite]) => limite > 0)
-            .map(([nome, limite]) => ({ nome, limite, gasto: totais.get(nome) || 0 })),
-        itens: [...itens].sort((a, b) => new Date(a.data) - new Date(b.data)).map(item => ({
-            data: new Date(item.data), receita: item.tipo === 'receita',
-            descricao: item.descricao, categoria: item.categoria, valor: item.valor
-        }))
-    });
-    const url = URL.createObjectURL(new Blob([bytes], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    }));
-    const link = criar('a', { href: url, download: `financecontrol-${chaveMes(periodoSelecionado)}.xlsx` });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 // ------------------------------------------
@@ -396,7 +368,6 @@ document.addEventListener('DOMContentLoaded', () => {
     elemento('btnSaldoReceita').addEventListener('click', saldoViraReceita);
     elemento('btnLimites').addEventListener('click', abrirLimites);
     elemento('formLimites').addEventListener('submit', salvarLimites);
-    elemento('btnExportarPlanilha').addEventListener('click', exportarPlanilha);
     elemento('btnApagarExemplos').addEventListener('click', () => { apagarExemplos(); atualizarPainel(); });
     elemento('filtroBusca').addEventListener('input', atualizarPainel);
     elemento('filtroTipo').addEventListener('change', atualizarPainel);

@@ -197,6 +197,16 @@ html.light-mode .aviso { background: #162d50; color: #fff; }
 .aviso button { color: #4338ca; font-weight: 700; padding: 0; }
 html.light-mode .aviso button { color: #c7d2fe; }
 
+/* Exportar */
+.formatos { display: grid; gap: 10px; margin-bottom: 18px; }
+.formatos button { display: grid; gap: 3px; padding: 14px 16px; text-align: left; border: 1px solid var(--linha); border-radius: 12px; background: var(--campo); color: var(--texto); }
+.formatos button:hover { border-color: var(--marca); }
+.formatos strong { font-size: 15px; font-weight: 600; }
+.formatos span { color: var(--texto-suave); font-size: 13px; }
+#telaImagem { display: block; width: min(100%, 352px, 41vh); height: auto; aspect-ratio: 4 / 5; margin: 0 auto 16px; border-radius: 12px; }
+.marcar { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 10px; font-size: 14px; cursor: pointer; }
+.marcar input { width: 20px; height: 20px; flex: none; accent-color: var(--marca); }
+
 /* Guia dos primeiros passos */
 .guia {
     position: fixed; z-index: 15; right: 28px; bottom: 28px; width: min(380px, calc(100vw - 32px)); padding: 20px;
