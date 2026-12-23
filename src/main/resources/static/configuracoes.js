@@ -124,7 +124,7 @@ function adicionarCategoria(evento) {
     if (categorias.some(outra => outra.toLowerCase() === nome.toLowerCase())) {
         return mostrarErro('erroCategoria', 'Essa categoria já existe.', campo);
     }
-    gravarJSON('categorias', [...categorias, nome]);
+    salvarCategorias([...categorias, nome]);
     elemento('erroCategoria').hidden = true;
     campo.value = '';
     mostrarCategorias();
@@ -134,13 +134,17 @@ function adicionarCategoria(evento) {
 function excluirCategoria(nome) {
     const categorias = obterCategorias();
     const limites = obterLimites();
-    gravarJSON('categorias', categorias.filter(outra => outra !== nome));
+    salvarCategorias(categorias.filter(outra => outra !== nome));
     const { [nome]: removido, ...demais } = limites;
-    gravarJSON('limites', demais);
+    if (removido) salvarLimitesDaConta(demais);
     mostrarCategorias();
     mostrarAviso(`Categoria ${nome} excluída. Os lançamentos dela continuam.`, {
         rotulo: 'Desfazer',
-        executar: () => { gravarJSON('categorias', categorias); gravarJSON('limites', limites); mostrarCategorias(); }
+        executar: () => {
+            salvarCategorias(categorias);
+            if (removido) salvarLimitesDaConta(limites);
+            mostrarCategorias();
+        }
     });
 }
 
@@ -187,7 +191,7 @@ function marcarTema() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!iniciarPagina(marcarTema)) return;
+    if (!iniciarPagina(marcarTema, mostrarCategorias)) return;
 
     mostrarPerfil();
     mostrarCategorias();

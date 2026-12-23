@@ -1,5 +1,5 @@
-// Sai da conta mantendo os lançamentos, o saldo e as categorias, que ficam
-// guardados neste navegador e voltam quando a mesma pessoa entra de novo.
+// Sai da conta mantendo a cópia dos dados neste navegador, inclusive o que
+// ainda não foi enviado para o servidor.
 function encerrarSessao() {
     ['token', 'usuarioId', 'usuarioNome', 'usuarioEmail', 'usuarioSaldo',
         'usuarioLogado', 'userEmail', 'tempEmailVerification']

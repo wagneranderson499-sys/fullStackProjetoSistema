@@ -1,6 +1,6 @@
 // ==========================================
 // RELATÓRIO MENSAL EM PDF
-// Usa as funções de finance.js e o mês escolhido em dashboard.js para ler os lançamentos deste navegador.
+// Usa as funções de finance.js e o mês escolhido em dashboard.js para ler os lançamentos.
 // ==========================================
 (function () {
     const TINTA = '#111827';

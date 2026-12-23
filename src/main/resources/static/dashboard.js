@@ -193,17 +193,20 @@ function salvarLancamento(evento) {
 
     if (lancamentoEmEdicao) {
         const indice = lista.findIndex(item => String(item.id) === String(lancamentoEmEdicao.id));
-        if (indice >= 0) {
-            lista[indice] = { ...lista[indice], ...dados, data: inicio.toISOString() };
-            delete lista[indice].exemplo;
-        }
+        const { exemplo, recusado, ...original } = lancamentoEmEdicao;
+        const editado = { ...original, ...dados, data: inicio.toISOString() };
+        // Um exemplo editado passa a ser um lançamento de verdade
+        if (exemplo) editado.id = String(Date.now());
+        // Se foi excluído em outro aparelho durante a edição, volta para a lista
+        if (indice >= 0) lista[indice] = editado;
+        else lista.unshift(editado);
     } else {
         const vezes = Number(elemento('campoRepetir').value);
         const base = Date.now();
         for (let i = 0; i < vezes; i += 1) {
             lista.unshift({
-                id: base + i, ...dados, data: somarMeses(inicio, i).toISOString(),
-                ...(vezes > 1 ? { serie: base, parcela: i + 1, parcelas: vezes } : {})
+                id: String(base + i), ...dados, data: somarMeses(inicio, i).toISOString(),
+                ...(vezes > 1 ? { serie: String(base), parcela: i + 1, parcelas: vezes } : {})
             });
         }
     }
@@ -327,8 +330,8 @@ function salvarLimites(evento) {
         if (!(valor >= 0)) return mostrarErro('erroLimites', `Confira o valor de ${campo.dataset.categoria}.`, campo);
         if (valor > 0) limites[campo.dataset.categoria] = valor;
     }
-    gravarJSON('limites', limites);
     localStorage.removeItem(getStorageKey('limitesDeExemplo'));
+    salvarLimitesDaConta(limites);
     elemento('janelaLimites').close();
     atualizarPainel();
 }

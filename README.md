@@ -28,7 +28,7 @@ A hospedagem é gratuita, então o primeiro acesso pode levar cerca de um minuto
 
 A conta fica no servidor, com senha protegida por BCrypt e um token de sessão assinado. Cada pessoa só acessa a própria conta.
 
-Os lançamentos ficam guardados no navegador, separados por usuário. Por isso ainda não aparecem em outro aparelho.
+Os lançamentos ficam no banco de dados, ligados à conta, e aparecem no site e no aplicativo. Cada aparelho guarda uma cópia, então dá para usar sem internet: o que mudou é enviado quando a conexão volta.
 
 ## Como rodar
 

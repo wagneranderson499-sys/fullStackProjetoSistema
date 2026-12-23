@@ -1,6 +1,7 @@
 // ==========================================
 // DADOS E REGRAS COMPARTILHADOS PELAS PÁGINAS DA CONTA
-// Os lançamentos ficam guardados no navegador, separados por usuário.
+// Aqui fica a cópia do navegador, separada por usuário. O envio para a conta está
+// em sincronizacao.js.
 // ==========================================
 const CATEGORIAS_PADRAO = [
     'Alimentação', 'Moradia', 'Transporte', 'Lazer', 'Saúde', 'Educação', 'Serviços', 'Outros'
@@ -45,18 +46,23 @@ function obterLancamentos() {
     // Lançamentos antigos não tinham tipo: todos eram despesas
     return lista.map(item => ({
         ...item,
+        id: String(item.id),
+        ...(item.serie ? { serie: String(item.serie) } : {}),
         tipo: item.tipo === 'receita' ? 'receita' : 'despesa',
         valor: Number(item.valor) || 0
     }));
 }
 function salvarLancamentos(lista) {
+    const antes = obterLancamentos();
     gravarJSON('transacoes', lista);
+    anotarLancamentos(antes, obterLancamentos());
 }
 function obterSaldoInicial() {
     return parseFloat(localStorage.getItem(getStorageKey('saldoInicial'))) || 0;
 }
 function salvarSaldoInicial(valor) {
     localStorage.setItem(getStorageKey('saldoInicial'), String(valor));
+    anotarAjuste('saldoInicial');
 }
 function obterCategorias() {
     const salvas = lerJSON('categorias', null);
@@ -65,6 +71,16 @@ function obterCategorias() {
 function obterLimites() {
     const limites = lerJSON('limites', {});
     return limites && typeof limites === 'object' ? limites : {};
+}
+
+function salvarCategorias(categorias) {
+    gravarJSON('categorias', categorias);
+    anotarAjuste('categorias');
+}
+function salvarLimitesDaConta(limites) {
+    gravarJSON('limites', limites);
+    // Limites de exemplo ficam só neste navegador
+    if (!lerJSON('limitesDeExemplo', false)) anotarAjuste('limites');
 }
 
 // ---------- Datas ----------
@@ -275,10 +291,11 @@ async function conferirSessao() {
     }
 }
 // Devolve false quando a pessoa não está logada e foi levada para o login
-function iniciarPagina(aoMudarTema) {
+function iniciarPagina(aoMudarTema, aoMudarDados = aoMudarTema) {
     if (!prepararSessao()) return false;
     mostrarUsuario();
     conferirSessao();
+    iniciarSincronizacao(aoMudarDados);
     document.getElementById('btnLogout').addEventListener('click', encerrarSessao);
     document.getElementById('btnTema').addEventListener('click', () => {
         alternarTema();
